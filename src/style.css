@@ -1,0 +1,68 @@
+/* 동네 중개업소 노란 간판에서 가져온 색. 빨강과 파랑은 오름과 내림에만 쓴다. */
+:root{color-scheme:light;--sign:#ffd400;--ink:#17191c;--soft:#5a6068;--rule:#dcdfe3;--up:#d3202a;--down:#1559c7}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--down);outline-offset:2px}
+.in{max-width:1040px;margin:0 auto;padding:0 20px}
+.sample{background:var(--ink);color:#fff;font-weight:600;padding:10px 0}
+.sign{background:var(--sign);padding:16px 0 30px}
+.path{font-size:15px;font-weight:600}
+.path ol{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.path li+li::before{content:"›";margin:0 9px}
+h1{font-size:clamp(32px,6.4vw,54px);line-height:1.12;letter-spacing:-.035em;font-weight:700;margin:26px 0 8px}
+.sign p{margin:0;max-width:44em}
+.pick-row{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.pick-row a{display:flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:4px;font-weight:600;text-decoration:none;background:#fff}
+.pick-row a:hover{background:#fff3b0}
+.pick-row [aria-current]{background:var(--ink);color:#fff}
+.picker{display:grid;gap:8px;margin-top:22px}
+h2{font-size:23px;line-height:1.3;letter-spacing:-.02em;margin:0 0 14px}
+section{padding:34px 0 0}
+.up{color:var(--up)}.down{color:var(--down)}.flat,.unknown{color:var(--soft)}
+.verdict strong{display:block;font-size:clamp(40px,8vw,64px);line-height:1.1;letter-spacing:-.035em;font-weight:700}
+.verdict .unknown{font-size:clamp(30px,6vw,40px)}
+.verdict p{margin:10px 0 0;max-width:32em}
+.facts{margin:0;border-top:2px solid var(--ink)}
+.facts div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.facts dt{font-weight:600}
+.facts dd{margin:0;font-weight:700;font-size:19px}
+.facts .sub{flex-basis:100%;color:var(--soft);font-size:14px;font-weight:400}
+.note{color:var(--soft);font-size:14px;margin:10px 0 0;max-width:46em}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.wide{display:none!important}
+.chart text{font-size:13px;fill:var(--soft)}
+.grid{stroke:var(--rule);fill:none}
+.dots{stroke:#9aa2ab;stroke-width:6;stroke-linecap:round;stroke-opacity:.55;fill:none}
+.line{stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.pick{fill:var(--sign);stroke:var(--ink);stroke-width:2}
+.pick[hidden]{display:none}
+.tip{position:absolute;transform:translate(-50%,calc(-100% - 12px));margin:0;padding:5px 10px;background:var(--ink);color:#fff;border-radius:4px;font-size:14px;white-space:nowrap;pointer-events:none}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 8px;font-size:14px;color:var(--soft)}
+.key span::before{content:"";display:inline-block;vertical-align:middle;margin-right:7px}
+.key .k-dot::before{width:8px;height:8px;border-radius:50%;background:#9aa2ab}
+.key .k-line::before{width:18px;height:2px;background:var(--ink)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px 10px 0;text-align:right;border-bottom:1px solid var(--rule);font-weight:400}
+thead th{font-size:14px;font-weight:600;border-bottom:2px solid var(--ink);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td:last-child,th:last-child{padding-right:0}
+tbody th{font-weight:600}
+td .up,td .down{font-weight:600}
+.off td{color:var(--soft)}.off .amt{text-decoration:line-through}
+tr small{color:var(--soft);font-size:13px}
+.type a{display:inline-block;padding:4px 0;font-weight:700;font-size:17px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.two{display:grid;gap:0 56px}
+.rules{margin:0;padding-left:1.1em;max-width:46em}.rules li{margin:5px 0}
+footer{margin-top:48px;background:#f1f2f4;padding:22px 0 34px;font-size:14px;color:var(--soft)}
+footer p{margin:0 0 6px}
+@media(min-width:760px){
+  .top{display:grid;grid-template:"a c" auto "b c" 1fr / 1.35fr 1fr;gap:0 56px}
+  .verdict{grid-area:a}.history{grid-area:b}.numbers{grid-area:c}
+  .two{grid-template-columns:1fr 1fr}
+  .wide{display:block!important}.narrow{display:none!important}
+}
+@media(max-width:480px){table{font-size:14.5px}.wide-only{display:none}}

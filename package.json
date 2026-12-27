@@ -1,0 +1,13 @@
+{
+  "name": "apt-prices",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "fetch": "node scripts/fetch.mjs",
+    "build": "node scripts/build.mjs",
+    "find": "node scripts/find.mjs",
+    "sample": "node scripts/sample.mjs",
+    "test": "node --test"
+  }
+}

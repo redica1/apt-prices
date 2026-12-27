@@ -1,0 +1,46 @@
+{
+  "area": { "name": "잠실", "lawdCd": "11710", "gu": "송파구" },
+  "startMonth": "2024-01",
+  "complexes": [
+    {
+      "slug": "jamsil-els", "name": "잠실엘스", "dong": "잠실동", "match": "엘스",
+      "address": "서울 송파구 올림픽로 99", "households": 5678, "movedIn": "2008-09",
+      "types": [
+        { "py": 25, "areas": [59.96] },
+        { "py": 33, "areas": [84.8, 84.88, 84.97] },
+        { "py": 45, "areas": [119.93] }
+      ]
+    },
+    {
+      "slug": "ricenz", "name": "리센츠", "dong": "잠실동", "match": "리센츠",
+      "address": "서울 송파구 올림픽로 135", "households": 5563, "movedIn": "2008-07",
+      "types": [
+        { "py": 12, "areas": [27.68] },
+        { "py": 24, "areas": [59.99] },
+        { "py": 33, "areas": [84.99] },
+        { "py": 38, "areas": [98.55] },
+        { "py": 48, "areas": [124.22] }
+      ]
+    },
+    {
+      "slug": "trizium", "name": "트리지움", "dong": "잠실동", "match": "트리지움",
+      "address": "서울 송파구 잠실로 62", "households": 3696, "movedIn": "2007-08",
+      "types": [
+        { "py": 25, "areas": [59.88] },
+        { "py": 33, "areas": [84.83, 84.95, 84.97] },
+        { "py": 43, "areas": [114.7] },
+        { "py": 54, "areas": [149.45] }
+      ]
+    },
+    {
+      "slug": "lake-palace", "name": "레이크팰리스", "dong": "잠실동", "match": "레이크팰리스",
+      "address": "서울 송파구 잠실로 88", "households": 2678, "movedIn": "2006-12",
+      "types": [
+        { "py": 26, "areas": [59.97] },
+        { "py": 34, "areas": [84.82] },
+        { "py": 43, "areas": [116.19] },
+        { "py": 50, "areas": [135.82, 136.74] }
+      ]
+    }
+  ]
+}
