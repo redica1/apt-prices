@@ -167,11 +167,12 @@ const newsRule = '<p class="note">기사 내용을 옮기지 않고, 확인한 �
 function newsIndex(site) {
   const list = (title, rows) => rows.length ? `<section><h2>${title}</h2><ul class="index">${rows.map(([href, name, note]) => `<li><a href="${site.base}${href}">${name}</a><span>${note}</span></li>`).join('')}</ul></section>` : '';
   return layout(site, {
-    path: 'news/', crumbs: [newsCrumb], h1: '집값에 영향 준 일',
-    title: `${site.area.name} 부동산 소식: 집값에 영향 준 일`,
+    path: 'news/', crumbs: [newsCrumb], h1: '가격 변동과 소식',
+    title: `${site.area.name} 아파트 가격 변동과 소식`,
     description: `${site.area.name} 아파트 거래에 영향을 줄 수 있는 정책, 재건축, 개발 소식을 원문 링크와 실제 거래 건수로 정리했습니다. 2주 소식과 월간, 분기 정리가 있습니다.`,
     lead: '정책, 재건축, 개발 소식을 2주마다 모으고, 달과 분기가 끝나면 거래를 정리합니다.',
-    main: (site.issues.length ? `<section><h2>최근 소식 (${md(site.issues[0].from)}~${md(site.issues[0].to)})</h2>${headlines(site.issues[0], 3)}</section>` : '')
+    main: `<section><h2>가격 변동</h2>${priceNews(site)}</section>`
+      + (site.issues.length ? `<section><h2>집값에 영향 준 일 (${md(site.issues[0].from)}~${md(site.issues[0].to)})</h2>${headlines(site.issues[0], 3)}</section>` : '')
       + list('2주 소식 카드로 보기', site.issues.map((i) => [issuePath(i), issueTitle(i), [...i.items, ...i.soon].map((n) => esc(n.title)).join(', ')]))
       + list('월간 정리', site.months.map((r) => [reportPath(r), r.name, `계약 ${num(r.count)}건`]))
       + list('분기 정리', site.quarters.map((r) => [reportPath(r), r.name, `계약 ${num(r.count)}건`])) + newsRule,
@@ -221,23 +222,23 @@ function priceNews(site) {
   }).join('')}</ol>` : ''}${held ? `<p class="note">${list.length ? '나머지 ' : ''}${num(held)}개 평형은 최근 거래가 적어 오름과 내림을 말하지 않습니다.</p>` : ''}`;
 }
 
+/** 단지마다 가장 새 쇼츠 하나. 영상이 없으면 없다고 적고 단지 화면으로 보낸다. */
+const shortTile = (site, c) => `<li><h2><a href="${site.base}${c.slug}/">${c.name}</a></h2>${c.shorts.length ? shortHtml(c.shorts[0])
+  : `<a class="short soon" href="${site.base}${c.slug}/">쇼츠 준비 중</a>`}</li>`;
+
 function areaPage(site) {
   const names = site.complexes.map((c) => c.name).join(', ');
-  const shorts = site.complexes.flatMap((c) => c.shorts).sort((a, b) => b.date.localeCompare(a.date));
-  const [issue] = site.issues;
+  const shorts = site.complexes.flatMap((c) => c.shorts);
+  const older = site.complexes.flatMap((c) => c.shorts.slice(1)).sort((a, b) => b.date.localeCompare(a.date));
   return layout(site, {
-    path: '', crumbs: [], h1: `${site.area.name} 아파트값 뉴스`, script: shorts.length > 0,
-    title: `${site.area.name} 아파트값 뉴스: ${names} 실거래가`,
-    description: `${names}의 가격이 올랐는지 내렸는지, 그 무렵 어떤 일이 있었는지 국토교통부 실거래 자료와 원문 링크로 전합니다.`,
-    lead: `가격이 어떻게 바뀌었고, 그 무렵 무슨 일이 있었는지 전합니다. ${ymd(site.updated)} 기준입니다.`,
-    picker: `<nav class="picker" aria-label="단지 고르기">${complexLinks(site)}</nav>`,
+    path: '', crumbs: [], h1: `${site.area.name} 아파트값 쇼츠`, script: shorts.length > 0,
+    title: `${site.area.name} 아파트값 쇼츠: ${names}`,
+    description: `${names}의 가격이 올랐는지 내렸는지 단지별 쇼츠로 전합니다. 근거가 된 국토교통부 실거래가와 소식도 볼 수 있습니다.`,
+    lead: '우리 단지 가격이 어떻게 바뀌었는지 짧은 영상으로 전합니다.',
     ld: shorts.map(videoLd),
-    main: `${shorts.length || site.preview ? `<section><h2>영상 뉴스</h2>${shorts.length ? slider('영상 뉴스', shorts.map(shortHtml)) : '<p class="slot strip">유튜브 뉴스 영상이 놓일 자리입니다. 영상이 올라오기 전에는 이 칸이 공개 사이트에 나오지 않습니다.</p>'}</section>` : ''}
-<div class="desk"><section><h2>가격 변동</h2>${priceNews(site)}</section>
-${issue ? `<section><h2>집값에 영향 준 일</h2>${headlines(issue, 3)}</section>` : ''}</div>
-${hasNews(site) ? `<section class="more"><h2><a href="${site.base}news/">지난 소식과 정리</a></h2>${newsLinks(site)}</section>` : ''}
-<section><h2>단지별 카드뉴스</h2><ul class="covers">${site.complexes.filter((c) => c.cards.length).map((c) =>
-      `<li><a href="${site.base}${c.slug}/">${cardHtml(c.cards[0], c, site)}<span class="open">${c.shorts.length ? '쇼츠와 ' : ''}카드 ${c.cards.length}장 보기</span></a></li>`).join('')}</ul></section>`,
+    main: `<ul class="wall">${site.complexes.map((c) => shortTile(site, c)).join('')}</ul>
+${older.length ? `<section><h2>지난 쇼츠</h2>${slider('지난 쇼츠', older.map(shortHtml))}</section>` : ''}
+<section class="more"><h2>영상의 근거</h2><ul class="pick-row"><li><a href="${site.base}news/">가격 변동과 소식</a></li></ul></section>`,
   });
 }
 
@@ -319,7 +320,7 @@ export function renderAll(input) {
   return [
     areaPage(site),
     ...site.complexes.flatMap((c) => [complexPage(site, c), ...c.types.map((t) => typePage(site, c, t))]),
-    ...(hasNews(site) ? [newsIndex(site)] : []),
+    newsIndex(site),
     ...site.issues.map((i) => issuePage(site, i)),
     ...[...site.months, ...site.quarters].map((r) => reportPage(site, r)),
   ];
