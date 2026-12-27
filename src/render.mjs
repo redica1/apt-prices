@@ -247,7 +247,6 @@ function complexPage(site, c) {
   const weekly = sum(c.types, (t) => t.stats.weekContracts);
   const judged = c.types.filter((t) => t.stats.trend.direction !== 'unknown')
     .map((t) => `${t.py}평 ${WORD[t.stats.trend.direction]}${t.stats.trend.direction === 'flat' ? '' : ` ${pct(t.stats.trend.pct)}`}`);
-  const shorts = c.shorts.length || site.preview;
   return layout(site, {
     path: `${c.slug}/`, crumbs: [{ name: c.name, path: `${c.slug}/` }], h1: c.name, script: true,
     title: `${c.name} 실거래가 ${c.shorts.length ? '쇼츠와 ' : ''}카드뉴스 (${ymd(site.updated)})`,
@@ -255,7 +254,7 @@ function complexPage(site, c) {
     lead: `${esc(c.address)}. ${num(c.households)}세대, ${ym(c.movedIn)} 입주.`,
     picker: `<nav class="picker" aria-label="단지 고르기">${complexLinks(site, c.slug)}</nav>`,
     ld: c.shorts.map(videoLd),
-    main: `${shorts ? `<section><h2>쇼츠</h2>${c.shorts.length ? slider('쇼츠', c.shorts.map(shortHtml)) : '<p class="slot">영상 자리입니다. 쇼츠가 올라오기 전에는 이 칸이 공개 사이트에 나오지 않습니다.</p>'}</section>` : ''}
+    main: `<section><h2>쇼츠</h2>${c.shorts.length ? slider('쇼츠', c.shorts.map(shortHtml)) : '<p class="short soon">쇼츠 준비 중</p>'}</section>
 <section><h2>카드뉴스</h2>${c.cards.length ? slider('카드뉴스', c.cards.map((x) => cardHtml(x, c, site))) : '<p>아직 신고된 거래가 없습니다.</p>'}</section>
 ${hasNews(site) ? `<section class="more"><h2><a href="${site.base}news/">집값에 영향 준 일</a></h2>${newsLinks(site)}</section>` : ''}
 <section class="more"><h2>근거가 된 거래 내역</h2>${typeLinks(site, c)}</section>`,
