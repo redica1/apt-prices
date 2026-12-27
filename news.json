@@ -4,37 +4,37 @@
   "firstQuarter": "2026-Q3",
   "items": [
     {
-      "date": "2026-07-09", "status": "확정", "approved": false,
+      "date": "2026-07-09", "status": "확정", "approved": true,
       "title": "잠실주공5단지 재건축 사업시행계획 인가",
       "fact": "송파구가 인가 내용을 고시했습니다. 최고 65층, 6,411세대로 다시 짓는 계획입니다.",
       "source": { "name": "위클리한국주택경제신문", "url": "https://www.arunews.com/news/articleView.html?idxno=64749" }
     },
     {
-      "date": "2026-07-28", "status": "추진 중", "approved": false,
+      "date": "2026-07-28", "status": "추진 중", "approved": true,
       "title": "잠실 돔구장·전시장 사업 협약 체결",
       "fact": "서울시가 민간 사업자와 실시협약을 맺었다고 밝혔습니다. 2032년 준공이 목표입니다.",
       "source": { "name": "서울시", "url": "https://news.seoul.go.kr/citybuild/archives/44587" }
     },
     {
-      "date": "2026-08-13", "status": "확정", "approved": false, "effective": "2027-01-01",
+      "date": "2026-08-13", "status": "확정", "approved": true, "effective": "2027-01-01",
       "title": "전세 끼고 산 1주택자, 전세대출 제한",
       "fact": "수도권·규제지역 아파트를 전세 끼고 사서 세를 놓고, 부부 모두 그 집에 살아 본 적이 없는 경우입니다. 전세대출을 새로 받거나 연장하는 것이 원칙적으로 막힙니다.",
       "source": { "name": "금융위원회", "url": "https://www.fsc.go.kr/no040101?cnId=3374" }
     },
     {
-      "date": "2026-11-26", "status": "통계", "approved": false,
+      "date": "2026-11-26", "status": "통계", "approved": true,
       "title": "송파구 아파트값, 한 주에 0.50% 하락",
       "fact": "한국부동산원의 11월 23일 기준 조사입니다. 서울 자치구 가운데 가장 많이 내렸습니다.",
       "source": { "name": "시사저널e", "url": "https://www.sisajournal-e.com/news/articleView.html?idxno=425364" }
     },
     {
-      "date": "2026-12-17", "status": "확정", "approved": false,
+      "date": "2026-12-17", "status": "확정", "approved": true,
       "title": "잠실주공5단지 정비계획 변경 고시",
       "fact": "3,930세대가 6,411세대로 늘어나는 계획입니다. 공공주택 831세대가 들어 있습니다.",
       "source": { "name": "위클리한국주택경제신문", "url": "https://www.arunews.com/news/articleView.html?idxno=71005" }
     },
     {
-      "date": "2026-12-18", "status": "확정", "approved": false,
+      "date": "2026-12-18", "status": "확정", "approved": true,
       "title": "토지거래허가구역, 내년 6월 30일까지 연장",
       "fact": "서울 전역이 대상입니다. 2025년에 풀렸다가 다시 묶였을 때, 39일 동안의 계약은 이렇게 달랐습니다.",
       "compare": [
@@ -45,7 +45,7 @@
       "source": { "name": "정책브리핑", "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978329" }
     },
     {
-      "date": "2026-12-24", "status": "통계", "approved": false,
+      "date": "2026-12-24", "status": "통계", "approved": true,
       "title": "송파구 아파트값, 한 주에 0.73% 하락",
       "fact": "한국부동산원의 12월 21일 기준 조사입니다. 서울 전체는 0.11% 내려 4주 연속 하락했습니다.",
       "source": { "name": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580" }

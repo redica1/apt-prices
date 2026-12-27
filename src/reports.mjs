@@ -75,7 +75,7 @@ export function buildIssues({ start, items, trades, today, early = false }) {
   for (let i = 0, n = Math.floor(daysBetween(start, today) / 14); i <= n; i++) {
     const from = addDays(start, i * 14);
     const to = addDays(from, 13);
-    if (to >= today && !early) break;
+    if (to > today && !early) break; // 마지막 날부터 나온다
     const list = items.filter(inRange(from, to)).map((n) => ({
       ...n, compare: n.compare?.map((c) => ({ ...c, count: valid.filter(inRange(c.from, c.to)).length })),
     }));

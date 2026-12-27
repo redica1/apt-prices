@@ -25,8 +25,8 @@ test('정리는 해제 거래를 빼고, 양쪽 모두 3건 이상인 평형만 
 test('2주가 끝난 묶음만 나오고, 빈 2주는 건너뛰며, 곧 시행되는 일을 알린다', () => {
   const items = [news('2026-08-13', { effective: '2027-01-01' }), news('2026-12-18'), news('2027-01-12')];
   const run = (today, early) => buildIssues({ start: '2026-12-14', items, trades: [], today, early });
-  assert.deepEqual(run('2026-12-27'), []);
-  const [first] = run('2026-12-28');
+  assert.deepEqual(run('2026-12-26'), []);
+  const [first] = run('2026-12-27');
   assert.deepEqual([first.id, first.items.length, first.soon.length], ['2026-12-28', 1, 1]);
   assert.deepEqual(run('2027-01-25').map((i) => i.id), ['2027-01-25', '2026-12-28']);
 });
