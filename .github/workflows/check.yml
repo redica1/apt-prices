@@ -1,0 +1,14 @@
+name: 국토부 접속 확인
+on: { push: { branches: [check-connection] } }
+jobs:
+  check:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - shell: bash
+        run: |
+          nslookup apis.data.go.kr | tail -4
+          P=apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev
+          for i in 1 2 3; do for u in https://$P http://$P https://www.data.go.kr/; do
+            echo "RESULT $u $(curl -4 -s -m 12 -o /dev/null -w '%{http_code} %{time_connect}' $u)"; done; done
