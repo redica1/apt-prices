@@ -1,6 +1,7 @@
 import { TREND_FLAT, TREND_MIN } from './stats.mjs';
 import { priceChart } from './chart.mjs';
 import { buildCards } from './cards.mjs';
+import { buildIssues, buildReport, duePeriods } from './reports.mjs';
 import { dot, esc, md, num, pct, signedWon, won, ym, ymd } from './format.mjs';
 
 const SOURCE = 'https://www.data.go.kr/data/15126468/openapi.do';
@@ -122,6 +123,82 @@ function cardHtml(card, c, site, level = 'h3') {
   const { tone = 'sign-tone', title, body, foot = '', top = '' } = CARD[card.kind](card, c, site);
   return `<article class="card ${tone}${card.types?.length > 3 ? ' many' : ''}">${top && `<p class="who">${esc(top)}</p>`}<${level}>${title}</${level}><div class="fill">${body}</div>${foot && `<p class="foot">${foot}</p>`}</article>`;
 }
+const card = (tone, title, body, { top = '', foot = '', extra = '' } = {}) =>
+  `<article class="card ${tone}${extra}">${top && `<p class="who">${top}</p>`}<h3>${title}</h3><div class="fill">${body}</div>${foot && `<p class="foot">${foot}</p>`}</article>`;
+const bars = (rows) => {
+  const max = Math.max(...rows.map((r) => r.count), 1);
+  return `<ul class="bars wide-name">${rows.map((r) => `<li><span>${r.name}</span><i style="width:${((r.count / max) * 100).toFixed(1)}%"></i><b>${num(r.count)}건</b></li>`).join('')}</ul>`;
+};
+const sourceLink = (n) => `<a href="${esc(n.source.url)}" rel="noopener">원문 보기: ${esc(n.source.name)}</a>`;
+const newsCard = (n) => card('news', esc(n.title),
+  `<p>${esc(n.fact)}</p>${n.compare ? bars(n.compare.map((c) => ({ name: c.label, count: c.count }))) : ''}`,
+  { top: `<span class="state">${n.status}</span> ${md(n.date)}`, foot: sourceLink(n) });
+const soonCard = (n) => card('ink news', `${md(n.effective)}부터: ${esc(n.title)}`, `<p>${esc(n.fact)}</p>`, { top: '곧 시행', foot: sourceLink(n) });
+// 뉴스처럼 제목부터 읽는 목록. 기사 제목이 아니라 우리가 쓴 제목과 사실이고, 기사는 원문 링크로만 간다.
+const headlines = (issue, level) => `<ol class="headlines">${[...issue.items].reverse().map((n) => [n, `<span class="state">${n.status}</span> ${md(n.date)}`])
+  .concat(issue.soon.map((n) => [n, `<span class="state">곧 시행</span> ${md(n.effective)}부터`]))
+  .map(([n, when]) => `<li><p class="when">${when}</p><h${level}>${esc(n.title)}</h${level}><p>${esc(n.fact)}</p>${n.compare ? `<p class="counts">${n.compare.map((c) => `${c.label} <b>${num(c.count)}건</b>`).join(', ')}</p>` : ''}<p>${sourceLink(n)}</p></li>`).join('')}</ol>`;
+const issuePath = (i) => `news/${i.id}/`;
+const reportPath = (r) => `news/${r.id.toLowerCase()}/`;
+const issueTitle = (i) => `${md(i.from)}~${md(i.to)} 소식`;
+
+function reportCards(r) {
+  const diff = r.count - r.prevCount;
+  return [
+    card('sign-tone', `${r.name} 계약은 ${num(r.count)}건`, `<p class="huge">${num(r.count)}건</p><p>${r.prevName} ${num(r.prevCount)}건${diff ? `보다 ${num(Math.abs(diff))}건 ${diff > 0 ? '늘었습니다' : '줄었습니다'}` : '과 같습니다'}.</p>`,
+      { top: '잠실 4개 단지', foot: r.final ? '' : `${md(r.ready)} 신고 마감 전 숫자라 더 늘 수 있습니다` }),
+    card('plain', r.kind === 'month' ? '여섯 달 동안의 계약' : '분기별 계약', bars(r.history), { foot: '해제된 거래는 뺐습니다' }),
+    card('held', '단지별 계약', bars(r.byComplex)),
+    r.prices.length ? card('ink', `${r.prevName}${r.kind === 'month' ? '과' : '와'} 비교한 가격`, `<ul class="lines">${r.prices.map((p) => `<li><span>${p.name}</span><strong>${MARK[p.pct > 0.05 ? 'up' : p.pct < -0.05 ? 'down' : 'flat']}${pct(p.pct)}</strong></li>`).join('')}</ul>`,
+      { foot: '두 기간 모두 3건 이상 거래된 평형만, 중간 가격 비교', extra: r.prices.length > 4 ? ' many' : '' }) : '',
+    r.top ? card('sign-tone', `가장 비싼 거래는 ${won(r.top.price)}`, `<dl><div class="deal"><dt>${md(r.top.date)}, ${r.top.floor}층</dt><dd>${r.top.name} ${r.top.py}평</dd></div></dl>`, { foot: '중개 없이 한 직거래는 뺐습니다' }) : '',
+  ].filter(Boolean);
+}
+
+const newsLinks = (site) => `<ul class="pick-row">${[
+  ...site.issues.slice(0, 1).map((i) => [issuePath(i), `2주 소식 (${md(i.from)}~${md(i.to)})`]),
+  ...site.months.slice(0, 1).map((r) => [reportPath(r), `월간 (${r.name})`]),
+  ...site.quarters.slice(0, 1).map((r) => [reportPath(r), `분기 (${r.name})`]),
+].map(([href, label]) => `<li><a href="${site.base}${href}">${label}</a></li>`).join('')}</ul>`;
+const hasNews = (site) => site.issues.length + site.months.length + site.quarters.length > 0;
+const newsCrumb = { name: '소식', path: 'news/' };
+const newsRule = '<p class="note">기사 내용을 옮기지 않고, 확인한 사실 한두 줄과 원문 링크만 싣습니다. 건수는 국토교통부 실거래 자료로 직접 셌습니다. 어떤 일 때문에 거래가 달라졌다고 단정하지 않습니다.</p>';
+
+function newsIndex(site) {
+  const list = (title, rows) => rows.length ? `<section><h2>${title}</h2><ul class="index">${rows.map(([href, name, note]) => `<li><a href="${site.base}${href}">${name}</a><span>${note}</span></li>`).join('')}</ul></section>` : '';
+  return layout(site, {
+    path: 'news/', crumbs: [newsCrumb], h1: '집값에 영향 준 일',
+    title: `${site.area.name} 부동산 소식: 집값에 영향 준 일`,
+    description: `${site.area.name} 아파트 거래에 영향을 줄 수 있는 정책, 재건축, 개발 소식을 원문 링크와 실제 거래 건수로 정리했습니다. 2주 소식과 월간, 분기 정리가 있습니다.`,
+    lead: '정책, 재건축, 개발 소식을 2주마다 모으고, 달과 분기가 끝나면 거래를 정리합니다.',
+    main: (site.issues.length ? `<section><h2>최근 소식 (${md(site.issues[0].from)}~${md(site.issues[0].to)})</h2>${headlines(site.issues[0], 3)}</section>` : '')
+      + list('2주 소식 카드로 보기', site.issues.map((i) => [issuePath(i), issueTitle(i), [...i.items, ...i.soon].map((n) => esc(n.title)).join(', ')]))
+      + list('월간 정리', site.months.map((r) => [reportPath(r), r.name, `계약 ${num(r.count)}건`]))
+      + list('분기 정리', site.quarters.map((r) => [reportPath(r), r.name, `계약 ${num(r.count)}건`])) + newsRule,
+  });
+}
+function issuePage(site, i) {
+  const all = [...i.items, ...i.soon];
+  return layout(site, {
+    path: issuePath(i), script: true, crumbs: [newsCrumb, { name: issueTitle(i), path: issuePath(i) }], h1: issueTitle(i),
+    title: `${site.area.name} 부동산 소식 (${ymd(i.from)}~${md(i.to)})`,
+    description: `${all.map((n) => n.title).join('. ')}. 원문 링크와 함께 정리했습니다.`,
+    lead: `${site.area.name} 아파트 거래에 영향을 줄 수 있는 일 ${all.length}가지입니다.`,
+    picker: `<nav class="picker" aria-label="소식 고르기">${newsLinks(site)}</nav>`,
+    main: `<section>${slider('소식', [...i.items.map(newsCard), ...i.soon.map(soonCard)])}</section>${newsRule}`,
+  });
+}
+function reportPage(site, r) {
+  return layout(site, {
+    path: reportPath(r), script: true, crumbs: [newsCrumb, { name: r.name, path: reportPath(r) }], h1: `${r.name} 정리`,
+    title: `${site.area.name} 아파트 ${r.name} 실거래 정리`,
+    description: `${r.name} ${site.complexes.map((c) => c.name).join(', ')} 계약은 ${num(r.count)}건으로 ${r.prevName} ${num(r.prevCount)}건과 비교했습니다. 단지별 건수와 가격 변화를 정리했습니다.`,
+    lead: `${md(r.from)}부터 ${md(r.to)}까지 계약한 거래입니다.`,
+    picker: `<nav class="picker" aria-label="소식 고르기">${newsLinks(site)}</nav>`,
+    main: `<section><h2>거래</h2>${slider('거래 정리', reportCards(r))}</section>${r.items.length ? `<section><h2>${r.kind === 'month' ? '그달에' : '그 분기에'} 있었던 일</h2>${slider('소식', r.items.map(newsCard))}</section>` : ''}${newsRule}`,
+  });
+}
+
 const slider = (name, items) => `<div class="slider"><ul class="track" tabindex="0" aria-label="${name}">${items.map((x) => `<li>${x}</li>`).join('')}</ul>
 <p class="move"><button type="button" data-move="-1" aria-label="이전">‹</button><button type="button" data-move="1" aria-label="다음">›</button></p></div>`;
 
@@ -139,7 +216,7 @@ function areaPage(site) {
     description: `${names}의 최근 실거래를 단지별 카드뉴스로 정리했습니다. 평형별로 올랐는지 내렸는지, 지난주 계약이 몇 건인지 국토교통부 자료로 보여드립니다.`,
     lead: `단지를 고르면 최근 거래를 카드로 넘겨 볼 수 있습니다. ${ymd(site.updated)} 기준입니다.`,
     main: `<ul class="covers">${site.complexes.filter((c) => c.cards.length).map((c) =>
-      `<li><a href="${site.base}${c.slug}/">${cardHtml(c.cards[0], c, site, 'h2')}<span class="open">${c.shorts.length ? '쇼츠와 ' : ''}카드 ${c.cards.length}장 보기</span></a></li>`).join('')}</ul>`,
+      `<li><a href="${site.base}${c.slug}/">${cardHtml(c.cards[0], c, site, 'h2')}<span class="open">${c.shorts.length ? '쇼츠와 ' : ''}카드 ${c.cards.length}장 보기</span></a></li>`).join('')}</ul>${hasNews(site) ? `<section class="more"><h2><a href="${site.base}news/">집값에 영향 준 일</a></h2>${newsLinks(site)}</section>` : ''}`,
   });
 }
 
@@ -158,6 +235,7 @@ function complexPage(site, c) {
     ld: c.shorts.map(videoLd),
     main: `${shorts ? `<section><h2>쇼츠</h2>${c.shorts.length ? slider('쇼츠', c.shorts.map(shortHtml)) : '<p class="slot">영상 자리입니다. 쇼츠가 올라오기 전에는 이 칸이 공개 사이트에 나오지 않습니다.</p>'}</section>` : ''}
 <section><h2>카드뉴스</h2>${c.cards.length ? slider('카드뉴스', c.cards.map((x) => cardHtml(x, c, site))) : '<p>아직 신고된 거래가 없습니다.</p>'}</section>
+${hasNews(site) ? `<section class="more"><h2><a href="${site.base}news/">집값에 영향 준 일</a></h2>${newsLinks(site)}</section>` : ''}
 <section class="more"><h2>근거가 된 거래 내역</h2>${typeLinks(site, c)}</section>`,
   });
 }
@@ -205,9 +283,23 @@ ${chart && `<section class="history"><h2>${ym(site.start)} 이후 가격</h2><p 
 
 /** 단지마다 카드와 쇼츠를 붙인 뒤 모든 페이지를 만든다. */
 export function renderAll(input) {
-  const site = { ...input, complexes: input.complexes.map((c) => ({ ...c, cards: buildCards(c, input.updated) })) };
+  const { news, trades, updated, preview } = input;
+  // 확인하지 않은 소식은 미리보기에만 나온다.
+  const items = news.items.filter((n) => n.approved || preview).sort((a, b) => a.date.localeCompare(b.date));
+  const reports = (kind, first) => duePeriods(kind, first, updated, preview)
+    .map((p) => buildReport(p, { complexes: input.complexes, trades, items })).reverse();
+  const site = {
+    ...input,
+    complexes: input.complexes.map((c) => ({ ...c, cards: buildCards(c, updated) })),
+    issues: buildIssues({ start: news.start, items, trades, today: updated, early: preview }),
+    months: reports('month', news.firstMonth),
+    quarters: reports('quarter', news.firstQuarter),
+  };
   return [
     areaPage(site),
     ...site.complexes.flatMap((c) => [complexPage(site, c), ...c.types.map((t) => typePage(site, c, t))]),
+    ...(hasNews(site) ? [newsIndex(site)] : []),
+    ...site.issues.map((i) => issuePage(site, i)),
+    ...[...site.months, ...site.quarters].map((r) => reportPage(site, r)),
   ];
 }

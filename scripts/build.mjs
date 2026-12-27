@@ -3,6 +3,7 @@
 //         npm run build -- --sample   (예시 자료로 화면만 확인)
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { renderAll } from '../src/render.mjs';
+import { checkNews } from '../src/reports.mjs';
 import { summarize } from '../src/stats.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -16,6 +17,8 @@ const url = new URL(siteUrl.replace(/\/*$/, '/')).href;
 
 const config = await json('complexes.json');
 const store = await json(useSample ? 'sample/trades.json' : 'data/trades.json');
+const news = await json('news.json');
+checkNews(news);
 const shorts = await json('shorts.json');
 for (const [slug, list] of Object.entries(shorts)) {
   if (!config.complexes.some((c) => c.slug === slug)) throw new Error(`shorts.json: ${slug} 단지가 complexes.json에 없습니다.`);
@@ -27,7 +30,7 @@ if (store.sample && !useSample) throw new Error('예시 자료로는 공개용 �
 
 const site = {
   name: `${config.area.name} 아파트 실거래가`, url, base: new URL(url).pathname,
-  area: config.area, updated: store.updated, start: `${config.startMonth}-01`, sample: Boolean(store.sample), preview,
+  area: config.area, updated: store.updated, start: `${config.startMonth}-01`, sample: Boolean(store.sample), preview, news, trades: store.trades,
   verification: {
     'google-site-verification': process.env.GOOGLE_SITE_VERIFICATION,
     'naver-site-verification': process.env.NAVER_SITE_VERIFICATION,
