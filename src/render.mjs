@@ -208,15 +208,36 @@ const videoLd = (s) => ({
   thumbnailUrl: `https://i.ytimg.com/vi/${s.youtube}/hqdefault.jpg`, embedUrl: `https://www.youtube.com/embed/${s.youtube}`,
 });
 
+const VERB = { up: '상승', down: '하락', flat: '제자리' };
+/** 8주 추세를 판단할 수 있는 평형을 변동이 큰 순서로 뉴스 제목처럼 쓴다. */
+function priceNews(site) {
+  const list = site.complexes.flatMap((c) => c.types.map((t) => ({ c, t, trend: t.stats.trend })))
+    .filter((x) => x.trend.direction !== 'unknown').sort((a, b) => Math.abs(b.trend.pct) - Math.abs(a.trend.pct));
+  const all = sum(site.complexes, (c) => c.types.length);
+  const held = all - list.length;
+  return `${list.length ? `<ol class="headlines">${list.map(({ c, t, trend }) => {
+    const move = trend.direction === 'flat' ? VERB.flat : `${Math.abs(trend.pct).toFixed(1)}% ${VERB[trend.direction]}`;
+    return `<li><h3><span class="${trend.direction}">${MARK[trend.direction]}</span>${c.name} ${t.py}평, 8주 새 ${move}</h3><p>중간 가격이 ${won(trend.then)}에서 ${won(trend.now)}으로 ${trend.direction === 'flat' ? `${TREND_FLAT}% 안에서 움직였습니다` : '바뀌었습니다'}. 최근 8주 ${num(trend.recent)}건, 그 전 8주 ${num(trend.before)}건을 비교했습니다.</p><p><a href="${site.base}${c.slug}/${t.py}/">거래 내역 보기</a></p></li>`;
+  }).join('')}</ol>` : ''}${held ? `<p class="note">${list.length ? '나머지 ' : ''}${num(held)}개 평형은 최근 거래가 적어 오름과 내림을 말하지 않습니다.</p>` : ''}`;
+}
+
 function areaPage(site) {
   const names = site.complexes.map((c) => c.name).join(', ');
+  const shorts = site.complexes.flatMap((c) => c.shorts).sort((a, b) => b.date.localeCompare(a.date));
+  const [issue] = site.issues;
   return layout(site, {
-    path: '', crumbs: [], h1: `${site.area.name} 아파트 최근 거래`,
-    title: `${site.area.name} 아파트 실거래가 카드뉴스: ${names}`,
-    description: `${names}의 최근 실거래를 단지별 카드뉴스로 정리했습니다. 평형별로 올랐는지 내렸는지, 지난주 계약이 몇 건인지 국토교통부 자료로 보여드립니다.`,
-    lead: `단지를 고르면 최근 거래를 카드로 넘겨 볼 수 있습니다. ${ymd(site.updated)} 기준입니다.`,
-    main: `<ul class="covers">${site.complexes.filter((c) => c.cards.length).map((c) =>
-      `<li><a href="${site.base}${c.slug}/">${cardHtml(c.cards[0], c, site, 'h2')}<span class="open">${c.shorts.length ? '쇼츠와 ' : ''}카드 ${c.cards.length}장 보기</span></a></li>`).join('')}</ul>${hasNews(site) ? `<section class="more"><h2><a href="${site.base}news/">집값에 영향 준 일</a></h2>${newsLinks(site)}</section>` : ''}`,
+    path: '', crumbs: [], h1: `${site.area.name} 아파트값 뉴스`, script: shorts.length > 0,
+    title: `${site.area.name} 아파트값 뉴스: ${names} 실거래가`,
+    description: `${names}의 가격이 올랐는지 내렸는지, 그 무렵 어떤 일이 있었는지 국토교통부 실거래 자료와 원문 링크로 전합니다.`,
+    lead: `가격이 어떻게 바뀌었고, 그 무렵 무슨 일이 있었는지 전합니다. ${ymd(site.updated)} 기준입니다.`,
+    picker: `<nav class="picker" aria-label="단지 고르기">${complexLinks(site)}</nav>`,
+    ld: shorts.map(videoLd),
+    main: `${shorts.length || site.preview ? `<section><h2>영상 뉴스</h2>${shorts.length ? slider('영상 뉴스', shorts.map(shortHtml)) : '<p class="slot strip">유튜브 뉴스 영상이 놓일 자리입니다. 영상이 올라오기 전에는 이 칸이 공개 사이트에 나오지 않습니다.</p>'}</section>` : ''}
+<div class="desk"><section><h2>가격 변동</h2>${priceNews(site)}</section>
+${issue ? `<section><h2>집값에 영향 준 일</h2>${headlines(issue, 3)}</section>` : ''}</div>
+${hasNews(site) ? `<section class="more"><h2><a href="${site.base}news/">지난 소식과 정리</a></h2>${newsLinks(site)}</section>` : ''}
+<section><h2>단지별 카드뉴스</h2><ul class="covers">${site.complexes.filter((c) => c.cards.length).map((c) =>
+      `<li><a href="${site.base}${c.slug}/">${cardHtml(c.cards[0], c, site)}<span class="open">${c.shorts.length ? '쇼츠와 ' : ''}카드 ${c.cards.length}장 보기</span></a></li>`).join('')}</ul></section>`,
   });
 }
 
