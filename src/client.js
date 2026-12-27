@@ -28,3 +28,37 @@ for (const chart of document.querySelectorAll('.chart')) {
     });
   }
 }
+
+for (const slider of document.querySelectorAll('.slider')) {
+  const track = slider.querySelector('.track');
+  const buttons = slider.querySelectorAll('[data-move]');
+  const update = () => {
+    buttons[0].disabled = track.scrollLeft < 5;
+    buttons[1].disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 5;
+  };
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const step = track.children[0].offsetWidth + 14;
+      track.scrollBy({ left: step * button.dataset.move, behavior: calm ? 'auto' : 'smooth' });
+    });
+  }
+  track.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(track);
+}
+
+// 쇼츠는 눌렀을 때만 유튜브 재생기를 불러온다.
+for (const link of document.querySelectorAll('[data-youtube]')) {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const frame = document.createElement('iframe');
+    frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.youtube}?autoplay=1&playsinline=1`;
+    frame.title = link.textContent;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+    frame.allowFullscreen = true;
+    const box = document.createElement('div');
+    box.className = 'short';
+    box.append(frame);
+    link.replaceWith(box);
+  });
+}

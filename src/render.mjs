@@ -1,5 +1,6 @@
 import { TREND_FLAT, TREND_MIN } from './stats.mjs';
 import { priceChart } from './chart.mjs';
+import { buildCards } from './cards.mjs';
 import { dot, esc, md, num, pct, signedWon, won, ym, ymd } from './format.mjs';
 
 const SOURCE = 'https://www.data.go.kr/data/15126468/openapi.do';
@@ -8,9 +9,6 @@ const MARK = { up: '▲ ', down: '▼ ', flat: '', unknown: '' };
 const areaText = (t) => `전용 ${t.areas.map((a) => a).join('·')}㎡`;
 const areaShort = (t) => `전용 ${Math.floor(t.areas[0])}㎡`;
 const range = (w) => `${md(w.from)}~${md(w.to)}`;
-
-const trendTag = ({ direction, pct: p }) =>
-  `<span class="${direction}">${MARK[direction]}${WORD[direction]}${p === null || direction === 'flat' ? '' : ` ${pct(p)}`}</span>`;
 
 function trendSentence({ direction, pct: p, now, then, recent, before }) {
   if (direction === 'unknown') {
@@ -30,8 +28,9 @@ function layout(site, page) {
     itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: url + c.path })),
   }];
   if (!page.path) ld.push({ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url, inLanguage: 'ko' });
+  if (page.ld) ld.push(...page.ld);
   const metas = Object.entries(verification).filter(([, v]) => v).map(([k, v]) => `<meta name="${k}" content="${esc(v)}">`).join('\n');
-  const body = `${sample ? '<div class="sample"><div class="in">예시 화면입니다. 금액과 건수는 모두 지어낸 숫자이며 실제 거래가 아닙니다.</div></div>' : ''}
+  const body = `${site.preview ? '<div class="sample"><div class="in">공개 전 미리보기입니다. 숫자는 실제 거래 자료입니다.</div></div>' : ''}${sample ? '<div class="sample"><div class="in">예시 화면입니다. 금액과 건수는 모두 지어낸 숫자이며 실제 거래가 아닙니다.</div></div>' : ''}
 <header class="sign"><div class="in">
 <nav class="path" aria-label="현재 위치"><ol>${crumbs.map((c, i) => i === crumbs.length - 1
     ? `<li aria-current="page">${esc(c.name)}</li>` : `<li><a href="${base}${c.path}">${esc(c.name)}</a></li>`).join('')}</ol></nav>
@@ -49,7 +48,7 @@ ${page.picker ?? ''}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(page.title)}</title>
 <meta name="description" content="${esc(page.description)}">
-${sample ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${canonical}">`}
+${sample || site.preview ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${canonical}">`}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="${esc(site.name)}">
@@ -72,46 +71,94 @@ ${page.script ? `<script src="${base}client.js" defer></script>` : ''}
 ` };
 }
 
-function typeTable(site, c) {
-  return `<table><thead><tr><th scope="col">평형</th><th scope="col">최근 거래</th><th scope="col">추세</th><th scope="col">지난주<br>계약</th><th scope="col" class="wide-only">총 거래</th></tr></thead><tbody>
-${c.types.map((t) => `<tr><th scope="row" class="type"><a href="${site.base}${c.slug}/${t.py}/">${t.py}평</a><br><small>${areaShort(t)}</small></th>
-<td>${t.stats.last ? `${won(t.stats.last.price)}<br><small>${dot(t.stats.last.date)}</small>` : '거래 없음'}</td>
-<td>${trendTag(t.stats.trend)}</td><td>${num(t.stats.weekContracts)}건</td><td class="wide-only">${num(t.stats.total)}건</td></tr>`).join('\n')}
-</tbody></table>`;
-}
 const sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
 const complexLinks = (site, current) => `<ul class="pick-row">${site.complexes.map((c) =>
   `<li><a href="${site.base}${c.slug}/"${c.slug === current ? ' aria-current="true"' : ''}>${esc(c.name)}</a></li>`).join('')}</ul>`;
 const typeLinks = (site, c, current) => `<ul class="pick-row">${c.types.map((t) =>
   `<li><a href="${site.base}${c.slug}/${t.py}/"${t.py === current ? ' aria-current="page"' : ''}>${t.py}평</a></li>`).join('')}</ul>`;
-const trendNote = '<p class="note">추세는 최근 8주와 그 전 8주의 중간 가격을 비교한 결과입니다. 거래가 적으면 판단을 보류합니다.</p>';
+const deal = (py, t, year) => `<div class="deal"><dt>${py}평 ${t.floor}층, ${t.date.startsWith(year) ? md(t.date) : ymd(t.date)}</dt><dd>${won(t.price)}</dd></div>`;
+const CARD = {
+  cover: ({ notable: n }, c, site) => ({
+    title: n.kind === 'pair' ? `${n.py}평 두 거래, ${won(Math.abs(n.diff))} 차이` : `${n.py}평이 ${won(n.after.price)}에 거래됐습니다`,
+    body: `<dl>${[n.before, n.after].filter(Boolean).map((t) => deal(n.py, t, site.updated.slice(0, 4))).join('')}</dl>`,
+    top: c.name,
+    foot: '층과 동에 따라 가격이 다를 수 있습니다',
+  }),
+  trend: ({ py, trend: t }) => ({
+    tone: t.direction,
+    title: `${py}평은 ${{ up: '올랐습니다', down: '내렸습니다', flat: '거의 그대로입니다' }[t.direction]}`,
+    body: `<p class="huge">${MARK[t.direction]}${pct(t.pct)}</p><dl><div class="deal"><dt>그 전 8주, ${t.before}건</dt><dd>${won(t.then)}</dd></div><div class="deal"><dt>최근 8주, ${t.recent}건</dt><dd>${won(t.now)}</dd></div></dl>`,
+    foot: '거래된 가격의 중간값끼리 비교했습니다',
+  }),
+  held: ({ types, min }) => ({
+    tone: 'held',
+    title: `${types.map((t) => `${t.py}평`).join(', ')}은 판단 보류`,
+    body: `<ul class="lines">${types.map((t) => `<li><span>${t.py}평</span><span>그 전 8주 ${t.before}건, 최근 8주 ${t.recent}건</span></li>`).join('')}</ul>`,
+    foot: `두 기간 모두 ${min}건은 있어야 오름과 내림을 말합니다`,
+  }),
+  week: ({ week, count, month }) => ({
+    tone: 'ink',
+    title: `지난주 계약은 ${count ? `${num(count)}건` : '아직 0건'}`,
+    body: `<p class="huge">${num(count)}건</p><p>${range(week)} 계약 가운데 지금까지 신고된 거래입니다. 신고 기한이 30일이라 더 늘어날 수 있습니다.</p>`,
+    foot: `최근 30일로 보면 ${num(month)}건입니다`,
+  }),
+  counts: ({ types }, c, site) => {
+    const max = Math.max(...types.map((t) => t.total), 1);
+    const top = types.reduce((a, b) => (b.total > a.total ? b : a));
+    return {
+      tone: 'plain',
+      title: `가장 많이 거래된 평형은 ${top.py}평`,
+      body: `<ul class="bars">${types.map((t) => `<li><span>${t.py}평</span><i style="width:${((t.total / max) * 100).toFixed(1)}%"></i><b>${num(t.total)}건</b></li>`).join('')}</ul>`,
+      foot: `${ym(site.start)}부터 신고된 거래`,
+    };
+  },
+  summary: ({ types }, c, site) => ({
+    title: `${c.name} 한눈에`,
+    body: `<ul class="lines">${types.map((t) => `<li><span>${t.py}평</span><strong>${MARK[t.direction]}${WORD[t.direction]}${t.pct === null || t.direction === 'flat' ? '' : ` ${pct(t.pct)}`}</strong></li>`).join('')}</ul>`,
+    foot: `국토교통부 실거래가, ${ymd(site.updated)} 기준`,
+  }),
+};
+function cardHtml(card, c, site, level = 'h3') {
+  const { tone = 'sign-tone', title, body, foot = '', top = '' } = CARD[card.kind](card, c, site);
+  return `<article class="card ${tone}${card.types?.length > 3 ? ' many' : ''}">${top && `<p class="who">${esc(top)}</p>`}<${level}>${title}</${level}><div class="fill">${body}</div>${foot && `<p class="foot">${foot}</p>`}</article>`;
+}
+const slider = (name, items) => `<div class="slider"><ul class="track" tabindex="0" aria-label="${name}">${items.map((x) => `<li>${x}</li>`).join('')}</ul>
+<p class="move"><button type="button" data-move="-1" aria-label="이전">‹</button><button type="button" data-move="1" aria-label="다음">›</button></p></div>`;
+
+const shortHtml = (s) => `<a class="short" href="https://www.youtube.com/shorts/${s.youtube}" data-youtube="${s.youtube}"><img src="https://i.ytimg.com/vi/${s.youtube}/hqdefault.jpg" alt="" loading="lazy"><span>${esc(s.title)}</span></a>`;
+const videoLd = (s) => ({
+  '@context': 'https://schema.org', '@type': 'VideoObject', name: s.title, description: s.title, uploadDate: s.date,
+  thumbnailUrl: `https://i.ytimg.com/vi/${s.youtube}/hqdefault.jpg`, embedUrl: `https://www.youtube.com/embed/${s.youtube}`,
+});
 
 function areaPage(site) {
-  const all = site.complexes.flatMap((c) => c.types);
   const names = site.complexes.map((c) => c.name).join(', ');
-  const week = all[0].stats.week;
   return layout(site, {
-    path: '', crumbs: [], h1: `${site.area.name} 아파트 실거래가`,
-    title: `${site.area.name} 아파트 실거래가와 평형별 가격 추세`,
-    description: `${names}의 평형별 실거래가입니다. 총 거래 건수, 지난주 계약 건수, 가격이 오르는지 내리는지를 국토교통부 자료로 정리했습니다.`,
-    lead: `지난주(${range(week)}) ${site.complexes.length}개 단지의 계약은 지금까지 ${num(sum(all, (t) => t.stats.weekContracts))}건 신고됐습니다. 단지와 평형을 고르면 가격 변동을 볼 수 있습니다.`,
-    picker: `<nav class="picker" aria-label="단지 고르기">${complexLinks(site)}</nav>`,
-    main: site.complexes.map((c) => `<section><h2><a href="${site.base}${c.slug}/">${esc(c.name)}</a></h2>${typeTable(site, c)}</section>`).join('\n') + trendNote,
+    path: '', crumbs: [], h1: `${site.area.name} 아파트 최근 거래`,
+    title: `${site.area.name} 아파트 실거래가 카드뉴스: ${names}`,
+    description: `${names}의 최근 실거래를 단지별 카드뉴스로 정리했습니다. 평형별로 올랐는지 내렸는지, 지난주 계약이 몇 건인지 국토교통부 자료로 보여드립니다.`,
+    lead: `단지를 고르면 최근 거래를 카드로 넘겨 볼 수 있습니다. ${ymd(site.updated)} 기준입니다.`,
+    main: `<ul class="covers">${site.complexes.filter((c) => c.cards.length).map((c) =>
+      `<li><a href="${site.base}${c.slug}/">${cardHtml(c.cards[0], c, site, 'h2')}<span class="open">${c.shorts.length ? '쇼츠와 ' : ''}카드 ${c.cards.length}장 보기</span></a></li>`).join('')}</ul>`,
   });
 }
 
 function complexPage(site, c) {
-  const total = sum(c.types, (t) => t.stats.total);
   const week = c.types[0].stats.week;
   const weekly = sum(c.types, (t) => t.stats.weekContracts);
-  const pys = c.types.map((t) => `${t.py}평`).join(', ');
+  const judged = c.types.filter((t) => t.stats.trend.direction !== 'unknown')
+    .map((t) => `${t.py}평 ${WORD[t.stats.trend.direction]}${t.stats.trend.direction === 'flat' ? '' : ` ${pct(t.stats.trend.pct)}`}`);
+  const shorts = c.shorts.length || site.preview;
   return layout(site, {
-    path: `${c.slug}/`, crumbs: [{ name: c.name, path: `${c.slug}/` }], h1: `${c.name} 실거래가`,
-    title: `${c.name} 실거래가: ${pys} 가격 추세`,
-    description: `${c.name} ${pys}의 매매 실거래가입니다. ${ym(site.start)}부터 총 ${num(total)}건, 지난주(${range(week)}) 계약 ${num(weekly)}건입니다.`,
-    lead: `${esc(c.address)}. ${num(c.households)}세대, ${ym(c.movedIn)} 입주. ${ym(site.start)}부터 총 ${num(total)}건이 거래됐고, 지난주 계약은 ${num(weekly)}건입니다.`,
-    picker: `<nav class="picker" aria-label="단지와 평형 고르기">${complexLinks(site, c.slug)}${typeLinks(site, c)}</nav>`,
-    main: `<section><h2>평형별 가격</h2>${typeTable(site, c)}${trendNote}</section>`,
+    path: `${c.slug}/`, crumbs: [{ name: c.name, path: `${c.slug}/` }], h1: c.name, script: true,
+    title: `${c.name} 실거래가 ${c.shorts.length ? '쇼츠와 ' : ''}카드뉴스 (${ymd(site.updated)})`,
+    description: `${c.name} 최근 실거래 요약. ${judged.length ? `최근 8주 추세는 ${judged.join(', ')}. ` : '최근 거래가 적어 오름과 내림은 판단을 보류합니다. '}지난주(${range(week)}) 계약 ${num(weekly)}건.`,
+    lead: `${esc(c.address)}. ${num(c.households)}세대, ${ym(c.movedIn)} 입주.`,
+    picker: `<nav class="picker" aria-label="단지 고르기">${complexLinks(site, c.slug)}</nav>`,
+    ld: c.shorts.map(videoLd),
+    main: `${shorts ? `<section><h2>쇼츠</h2>${c.shorts.length ? slider('쇼츠', c.shorts.map(shortHtml)) : '<p class="slot">영상 자리입니다. 쇼츠가 올라오기 전에는 이 칸이 공개 사이트에 나오지 않습니다.</p>'}</section>` : ''}
+<section><h2>카드뉴스</h2>${c.cards.length ? slider('카드뉴스', c.cards.map((x) => cardHtml(x, c, site))) : '<p>아직 신고된 거래가 없습니다.</p>'}</section>
+<section class="more"><h2>근거가 된 거래 내역</h2>${typeLinks(site, c)}</section>`,
   });
 }
 
@@ -156,7 +203,11 @@ ${chart && `<section class="history"><h2>${ym(site.start)} 이후 가격</h2><p 
   });
 }
 
-export const renderAll = (site) => [
-  areaPage(site),
-  ...site.complexes.flatMap((c) => [complexPage(site, c), ...c.types.map((t) => typePage(site, c, t))]),
-];
+/** 단지마다 카드와 쇼츠를 붙인 뒤 모든 페이지를 만든다. */
+export function renderAll(input) {
+  const site = { ...input, complexes: input.complexes.map((c) => ({ ...c, cards: buildCards(c, input.updated) })) };
+  return [
+    areaPage(site),
+    ...site.complexes.flatMap((c) => [complexPage(site, c), ...c.types.map((t) => typePage(site, c, t))]),
+  ];
+}
